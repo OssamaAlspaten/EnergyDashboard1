@@ -1,0 +1,446 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Module Log</title>
+
+  <!-- ستايل المستخدم -->
+  <link rel="stylesheet" href="../module.css" />
+
+  <style>
+    /* عمود الإجراءات */
+    .logs th:last-child, .logs td:last-child { width: 160px; text-align: center; }
+    .row-actions{ display:flex; gap:8px; justify-content:center; flex-wrap:wrap }
+    .btn-ghost{
+      background:#2b2b2b; border:1px solid #3a3a3a; color:#fff;
+      padding:6px 10px; border-radius:8px; cursor:pointer; font-weight:700;
+    }
+    .btn-ghost:hover{ background:#333 }
+    .btn-danger{ background:#7a1c1c; border-color:#a33131 }
+    .btn-danger:hover{ background:#8c2323 }
+    .inline-input{
+      background:#1c1c1c; color:#fff; border:1px solid #333;
+      padding:6px 8px; border-radius:8px; min-width:160px; outline:none;
+    }
+    .inline-text{
+      background:#1c1c1c; color:#fff; border:1px solid #333;
+      padding:6px 8px; border-radius:8px; width:100%; outline:none;
+    }
+
+    /* إضافة فنّي/ملاحظة (كارد +) */
+    .manage-box{margin:14px 12px}
+    .mini-grid{display:grid; grid-template-columns:repeat(2,minmax(220px,320px)); gap:12px}
+    .plus-card{
+      background:#0f1a16; border:1px dashed #2a5344; color:#d7fbe5;
+      border-radius:18px; padding:22px 12px; cursor:pointer; text-align:center;
+      box-shadow:0 6px 18px rgba(0,0,0,.25);
+    }
+    .plus-card:hover{background:#112018}
+    .plus-sign{
+      width:54px;height:54px;border-radius:16px;border:1px solid #2f8b66;
+      display:grid;place-items:center;margin:0 auto 8px;background:#0a1c14;font-weight:900;font-size:28px;color:#40d492;
+    }
+    .plus-text{opacity:.9}
+
+    /* حوارات الإدارة */
+    dialog.sheet{width:min(92vw,520px); border:1px solid #ffffff; border-radius:16px; background:#121212; color:#e7e9ef}
+    dialog.sheet::backdrop{background:rgba(0,0,0,.55)}
+    .sheet-head,.sheet-foot{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 14px; border-bottom:1px solid #2b3342}
+    .sheet-foot{border-top:1px solid #ffffff; border-bottom:0}
+    .sheet h3{margin:0; font-size:16px}
+    .sheet .x{border:0;background:transparent;color:#cbd5e1;font-size:20px;cursor:pointer}
+    .row-add{display:flex; gap:8px; padding:12px 14px}
+    .inp{flex:1; padding:10px 12px; border-radius:10px; border:1px solid #ffffff; background:#1e1e1e; color:#e5e7eb}
+    .btn{border:0; border-radius:10px; padding:10px 14px; cursor:pointer}
+    .btn.add{background:#22c55e; color:#062814; font-weight:800}
+    .btn.ghost{background:#1e1e1e; color:#cbd5e1}
+    .items{list-style:none; margin:0; padding:8px 10px 14px}
+    .items li{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      padding:10px 12px; border:1px solid #ffffff; border-radius:12px; background:#1e1e1e; color:#e5e7eb; margin-bottom:8px;
+    }
+    .items .name{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+    .items .del{border:0;background:#2a0e0e;color:#ffb4b4;border-radius:10px;padding:8px 10px;cursor:pointer}
+    .items .del:hover{background:#3a1111}
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <h1 id="module-title" class="title">الموديول</h1>
+    <a id="back-link" class="btn" href="screens.html">↩ رجوع</a>
+  </header>
+
+  <!-- إدارة الفنيين والملاحظات -->
+  <section class="manage-box">
+    <div class="mini-grid">
+      <button id="btnManageTech" class="plus-card" type="button" title="Add Technician">
+        <div class="plus-sign">+</div>
+        <div class="plus-text">إضافة فنّي</div>
+      </button>
+
+      <button id="btnManageNote" class="plus-card" type="button" title="Add Note">
+        <div class="plus-sign">+</div>
+        <div class="plus-text">إضافة ملاحظة</div>
+      </button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <table id="logs" class="logs">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>الملاحظة</th>
+          <th>الفنّي</th>
+          <th>الحل</th>
+          <th>إجراءات</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- نافذة إدارة الفنيين -->
+  <dialog id="dlgTech" class="sheet">
+    <form id="formTech" novalidate autocomplete="off">
+      <header class="sheet-head">
+        <h3>إدارة الفنّيين</h3>
+        <button id="closeTechX" class="x" type="button" title="Close">×</button>
+      </header>
+
+      <div class="row-add">
+        <input id="techName" class="inp" placeholder="اسم الفني"
+               required autocomplete="off" autocapitalize="off"
+               autocorrect="off" spellcheck="false" />
+        <button class="btn add" type="submit">إضافة</button>
+      </div>
+
+      <ul id="techList" class="items"></ul>
+
+      <footer class="sheet-foot">
+        <button id="closeTech" class="btn ghost" type="button">إغلاق</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- نافذة إدارة الملاحظات -->
+  <dialog id="dlgNote" class="sheet">
+    <form id="formNote" novalidate autocomplete="off">
+      <header class="sheet-head">
+        <h3>إدارة الملاحظات</h3>
+        <button id="closeNoteX" class="x" type="button" title="Close">×</button>
+      </header>
+
+      <div class="row-add">
+        <input id="noteName" class="inp" placeholder="عنوان الملاحظة"
+               required autocomplete="off" autocapitalize="off"
+               autocorrect="off" spellcheck="false" />
+        <button class="btn add" type="submit">إضافة</button>
+      </div>
+
+      <ul id="noteList" class="items"></ul>
+
+      <footer class="sheet-foot">
+        <button id="closeNote" class="btn ghost" type="button">إغلاق</button>
+      </footer>
+    </form>
+  </dialog>
+
+<script>
+const API   = "/api";
+const $     = s => document.querySelector(s);
+const qp    = n => new URLSearchParams(location.search).get(n);
+const token = localStorage.getItem("adminToken");
+if(!token){ location.href="login.html"; }
+
+// ------- helpers -------
+function formatDate(d){
+  try{ const x=new Date(d); if(!isNaN(x)) return x.toLocaleString("en-JO"); }catch{}
+  return String(d||"");
+}
+function escapeHtml(s){ return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+async function api(path, opts={}){
+  const headers = Object.assign({ 'Authorization': `Bearer ${token}` }, opts.headers||{});
+  return fetch(path, Object.assign({}, opts, { headers }));
+}
+async function getJson(path, opts={}){
+  const r = await api(path, opts);
+  if(r.status===401||r.status===403){ localStorage.removeItem("adminToken"); location.href="login.html"; return []; }
+  return r.ok? r.json(): [];
+}
+function normalizeId(raw){ const s=String(raw??"").trim(); const n=parseInt(s.split(":").pop(),10); return Number.isFinite(n)? n:null; }
+
+// ------- state -------
+let NOTES=[], TECHS=[];
+const MODULE_ID = qp("module") || "";
+const SCREEN_ID = qp("screen") || "";
+
+// ------- init -------
+document.addEventListener("DOMContentLoaded", init);
+async function init(){
+  if(!MODULE_ID){ alert("لا يوجد module في الرابط"); return; }
+  $("#module-title").textContent = `R${MODULE_ID.split("-")[0].replace(/\D/g,"")}-M${MODULE_ID.split("-")[1]?.replace(/\D/g,"") || ""} — ${SCREEN_ID||""}`;
+  $("#back-link").href = `screens.html?screen=${encodeURIComponent(SCREEN_ID)}`;
+
+  // ربط إغلاق الحوارات (لا يكون Submit)
+  const dlgTech = $("#dlgTech"), dlgNote = $("#dlgNote");
+  $("#closeTech")?.addEventListener("click", ()=> dlgTech.close());
+  $("#closeTechX")?.addEventListener("click", ()=> dlgTech.close());
+  $("#closeNote")?.addEventListener("click", ()=> dlgNote.close());
+  $("#closeNoteX")?.addEventListener("click", ()=> dlgNote.close());
+  dlgTech.addEventListener("cancel", e => { e.preventDefault(); dlgTech.close(); });
+  dlgNote.addEventListener("cancel", e => { e.preventDefault(); dlgNote.close(); });
+
+  [NOTES, TECHS] = await Promise.all([
+    getJson(`${API}/notes`, {cache:"no-store"}),
+    getJson(`${API}/technicians`, {cache:"no-store"})
+  ]);
+
+  // إدارة الفني/الملاحظة
+  $("#btnManageTech").addEventListener("click", async ()=>{ await refreshTechsUI(); dlgTech.showModal(); });
+  $("#btnManageNote").addEventListener("click", async ()=>{ await refreshNotesUI(); dlgNote.showModal(); });
+
+  // إضافة فنّي
+  $("#formTech").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const name = $("#techName").value.trim();
+    if(!name){ $("#techName").focus(); return; }
+    const res = await api(`${API}/admin/technicians`, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ name })
+    });
+    if(res.status===409){ alert("الفنّي موجود مسبقًا"); return; }
+    if(!res.ok){ alert("فشل الإضافة"); return; }
+    $("#techName").value = "";
+    await refreshTechsUI(true);
+  });
+
+  // إضافة ملاحظة
+  $("#formNote").addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    const name = $("#noteName").value.trim();
+    if(!name){ $("#noteName").focus(); return; }
+    const res = await api(`${API}/admin/notes`, {
+      method:"POST",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ name })
+    });
+    if(res.status===409){ alert("الملاحظة موجودة مسبقًا"); return; }
+    if(!res.ok){ alert("فشل الإضافة"); return; }
+    $("#noteName").value = "";
+    await refreshNotesUI(true);
+  });
+
+  await loadLogs();
+}
+
+// ------- Logs -------
+async function loadLogs(){
+  const tbody = $("#logs tbody");
+  tbody.innerHTML = `<tr><td colspan="5">جاري التحميل…</td></tr>`;
+  try{
+    const rows = await getJson(`${API}/logs/${encodeURIComponent(MODULE_ID)}`, {cache:"no-store"});
+    if(!Array.isArray(rows) || rows.length===0){
+      tbody.innerHTML = `<tr><td colspan="5" style="opacity:.7">لا توجد سجلات</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = "";
+    rows.forEach(r => tbody.appendChild(renderRow(r)));
+  }catch(e){
+    console.error(e);
+    tbody.innerHTML = `<tr><td colspan="5" class="error">تعذّر تحميل السجلات</td></tr>`;
+  }
+}
+
+function renderRow(r){
+  const id      = r.id || r.Id || r.logId || r.LogId;
+  const dt      = r.date || r.Date || r.createdAt || r.CreatedAt || r.timestamp || r.Timestamp || "";
+  const note    = r.note || r.Note || "";
+  const tech    = r.tech || r.Tech || r.technician || r.Technician || "";
+  const action  = r.action || r.Action || r.solution || r.Solution || "";
+
+  const tr = document.createElement("tr"); tr.dataset.id = id ?? "";
+
+  const tdDate   = document.createElement("td");
+  const tdNote   = document.createElement("td");
+  const tdTech   = document.createElement("td");
+  const tdAction = document.createElement("td");
+  const tdOps    = document.createElement("td");
+
+  tdDate.textContent   = formatDate(dt);
+  tdNote.textContent   = note;
+  tdTech.textContent   = tech;
+  tdAction.textContent = action;
+
+  tdOps.innerHTML = `<div class="row-actions">
+    <button class="btn-ghost" data-op="edit">تعديل</button>
+    <button class="btn-ghost btn-danger" data-op="del">حذف</button>
+  </div>`;
+
+  tdOps.querySelector('[data-op="edit"]').addEventListener("click", ()=> enterEdit(tr, { id, dt, note, tech, action }));
+  tdOps.querySelector('[data-op="del"]').addEventListener("click", ()=> deleteLog(id));
+
+  tr.append(tdDate, tdNote, tdTech, tdAction, tdOps);
+  return tr;
+}
+
+function buildOptionsHtml(list, selectedValue){
+  const arr = Array.isArray(list) ? list : [];
+  const txt = v => typeof v === "string" ? v: (v.name||v.Name||v.text||v.Text||v.title||v.Title||v.id||v.Id||"");
+  let html = "";
+  for(const v of arr){
+    const val = txt(v); if(!val) continue;
+    html += `<option value="${escapeHtml(val)}"${val===selectedValue?' selected':''}>${escapeHtml(val)}</option>`;
+  }
+  return html;
+}
+
+function enterEdit(tr, data){
+  const [tdDate, tdNote, tdTech, tdAction, tdOps] = tr.children;
+  tdNote.innerHTML   = `<select class="inline-input">${buildOptionsHtml(NOTES, data.note)}</select>`;
+  tdTech.innerHTML   = `<select class="inline-input">${buildOptionsHtml(TECHS, data.tech)}</select>`;
+  tdAction.innerHTML = `<textarea class="inline-text" rows="2">${escapeHtml(data.action||"")}</textarea>`;
+
+  tdOps.innerHTML = `<div class="row-actions">
+    <button class="btn-ghost" data-op="save">حفظ</button>
+    <button class="btn-ghost" data-op="cancel">إلغاء</button>
+  </div>`;
+
+  tdOps.querySelector('[data-op="save"]').addEventListener("click", async ()=>{
+    const payload = {
+      note:   tdNote.querySelector("select").value.trim(),
+      tech:   tdTech.querySelector("select").value.trim(),
+      action: tdAction.querySelector("textarea").value.trim()
+    };
+    await saveEdit(tr.dataset.id, payload);
+  });
+  tdOps.querySelector('[data-op="cancel"]').addEventListener("click", loadLogs);
+}
+
+async function saveEdit(id, payload){
+  const logId = normalizeId(id);
+  if (logId == null){ alert("معرّف السجل غير صالح"); return; }
+  try{
+    const r = await api(`${API}/admin/logs/${logId}`,{
+      method:"PUT",
+      headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify(payload)
+    });
+    if(!r.ok){
+      const t = await r.text().catch(()=> "");
+      alert(`فشل الحفظ (HTTP ${r.status})\n${t}`);
+      return;
+    }
+    await loadLogs();
+  }catch(err){
+    console.error(err);
+    alert("حدث خطأ أثناء الحفظ");
+  }
+}
+
+async function deleteLog(id){
+  const logId = normalizeId(id);
+  if (logId == null){ alert("معرّف السجل غير صالح"); return; }
+  if(!confirm("حذف هذا السجل؟")) return;
+
+  try{
+    const r = await api(`${API}/admin/logs/${logId}`,{ method:"DELETE" });
+    if(!r.ok){
+      const t = await r.text().catch(()=> "");
+      alert(`فشل الحذف (HTTP ${r.status})\n${t}`);
+      return;
+    }
+    await loadLogs();
+  }catch(err){
+    console.error(err);
+    alert("حدث خطأ أثناء الحذف");
+  }
+}
+
+// ===== إدارة الفنيين/الملاحظات =====
+async function fetchTechs(){ const r = await fetch(`${API}/technicians`, { cache:"no-store" }); return r.ok ? r.json() : []; }
+// الآن:
+async function fetchNotes(){
+  const r = await api(`${API}/admin/notes`, { cache:"no-store" });
+  return r.ok ? r.json() : [];
+}
+
+
+function refreshAllTechSelects(list){
+  document.querySelectorAll("select").forEach(sel=>{
+    const id = (sel.id||"").toLowerCase(), nm=(sel.name||"").toLowerCase();
+    if (id.includes("tech") || nm.includes("tech")){
+      const cur = sel.value;
+      sel.innerHTML = `<option value="" disabled selected>اختر الفنّي</option>`;
+      for(const t of list){ const v=t.name||t.Name; if(!v) continue; const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); }
+      if (cur && [...sel.options].some(o=>o.value===cur)) sel.value = cur;
+    }
+  });
+}
+function refreshAllNoteSelects(list){
+  document.querySelectorAll("select").forEach(sel=>{
+    const id = (sel.id||"").toLowerCase(), nm=(sel.name||"").toLowerCase();
+    if (id.includes("note") || nm.includes("note")){
+      const cur = sel.value;
+      sel.innerHTML = `<option value="" disabled selected>اختر الملاحظة</option>`;
+      for(const n of list){ const v=n.name||n.Name; if(!v) continue; const o=document.createElement("option"); o.value=v; o.textContent=v; sel.appendChild(o); }
+      if (cur && [...sel.options].some(o=>o.value===cur)) sel.value = cur;
+    }
+  });
+}
+
+async function refreshTechsUI(updateDropdowns=false){
+  const list = await fetchTechs();
+  TECHS = list;
+  const ul = $("#techList"); ul.innerHTML = "";
+  list.forEach(t=>{
+    const name = t.name || t.Name || "";
+    const id   = t.id || t.TechnicianId;
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <span class="name">${escapeHtml(name)}</span>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="tag" style="opacity:.7">${(t.isActive??t.IsActive) ? "Active" : "Inactive"}</span>
+        <button class="del" title="Delete">🗑</button>
+      </div>`;
+    li.querySelector(".del").addEventListener("click", async ()=>{
+      if (!confirm("هل تريد حذف هذا الفنّي؟")) return;
+      if (!id) return;
+      const res = await api(`${API}/admin/technicians/${id}`, { method:"DELETE" });
+      if (res.status === 409){ alert("لا يمكن الحذف: الفنّي مستخدم في سجلات."); return; }
+      if (!res.ok){ alert("فشل الحذف"); return; }
+      await refreshTechsUI(true);
+    });
+    ul.appendChild(li);
+  });
+  if (updateDropdowns) refreshAllTechSelects(TECHS);
+}
+
+async function refreshNotesUI(updateDropdowns=false){
+  const list = await fetchNotes();
+  NOTES = list;
+  const ul = $("#noteList"); ul.innerHTML = "";
+  list.forEach(n=>{
+    const name = n.name || n.Name || "";
+    const id   = n.id || n.NoteId;
+    const li = document.createElement("li");
+    li.innerHTML = `
+      <span class="name">${escapeHtml(name)}</span>
+      <button class="del" title="Delete">🗑</button>`;
+    li.querySelector(".del").addEventListener("click", async ()=>{
+      if (!confirm("هل تريد حذف هذه الملاحظة؟")) return;
+      if (!id) return;
+      const res = await api(`${API}/admin/notes/${id}`, { method:"DELETE" });
+      if (res.status === 409){ alert("لا يمكن الحذف: الملاحظة مستخدمة في سجلات."); return; }
+      if (!res.ok){ alert("فشل الحذف"); return; }
+      await refreshNotesUI(true);
+    });
+    ul.appendChild(li);
+  });
+  if (updateDropdowns) refreshAllNoteSelects(NOTES);
+}
+</script>
+</body>
+</html>

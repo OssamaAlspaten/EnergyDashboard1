@@ -1,0 +1,240 @@
+<!doctype html><html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin — Screens</title>
+
+  <!-- نفس ستايل المستخدم -->
+  <link rel="stylesheet" href="../index.css"/>
+
+  <style>
+    header{ background:#1e1e1e; padding:10px 16px; border-bottom:1px solid #222; display:flex; justify-content:space-between; align-items:center }
+    header a{ color:#93c5fd; text-decoration:none }
+
+    /* كرت الإضافة */
+    .card.add{ display:grid; place-items:center; gap:8px; color:#9ad4b3; border:1px dashed #2a3b31; background:#17221d; }
+    .card.add:hover{ background:#1b2a22; }
+    .plus{ width:56px; height:56px; display:grid; place-items:center; border-radius:14px; background:#16a34a22; border:1px solid #168a43; font-size:32px; font-weight:800; line-height:1; color:#22c55e; }
+
+    /* سلة المهملات */
+    .card.trash{ display:grid; place-items:center; gap:6px; background:#2a1212; border:1px dashed #612424; color:#fecaca; }
+    .card.trash.dragover{ outline:2px solid #ef4444; background:#3a1616; }
+    .card.trash svg{ opacity:.9 }
+
+    /* مودال إضافة شاشة */
+    .modal{ position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; z-index:50 }
+    .modal.show{ display:flex; }
+    .modal .box{ background:#1a1a1a; border:1px solid #2a2a2a; border-radius:16px; padding:16px; width:420px; max-width:92vw; }
+    .row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    label{ display:block; font-size:13px; color:#c7c7c7; margin-bottom:4px }
+    input{ width:100%; padding:10px; border-radius:10px; border:1px solid #3a3a3a; background:#0f0f0f; color:#fff }
+    .actions{ display:flex; gap:10px; justify-content:flex-end; margin-top:12px }
+    .btn{ background:#2b2b2b; border:1px solid #3a3a3a; color:#fff; padding:8px 14px; border-radius:10px; font-weight:700; cursor:pointer }
+    .btn-primary{ background:#16a34a; border-color:#168a43 }
+
+    /* تنبيه صغير */
+    .toast{ position:fixed; bottom:16px; inset-inline:16px auto; background:#111827; border:1px solid #374151; color:#e5e7eb; padding:10px 12px; border-radius:10px; display:none }
+    .toast.show{ display:block }
+    .toast.bad{ border-color:#ef4444; color:#fecaca }
+  </style>
+</head>
+<body>
+  <header>
+    <h1 style="margin:0">لوحة الإدارة — الشاشات</h1>
+    <nav style="display:flex; gap:12px; align-items:center">
+     <!-- <a href="screens.html">Screens</a> -->
+      <a href="#" id="logout">Logout</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- شبكة البطاقات -->
+    <div id="screens" aria-live="polite"></div>
+  </main>
+
+  <!-- مودال إضافة شاشة -->
+  <div class="modal" id="addModal" role="dialog" aria-modal="true">
+    <div class="box">
+      <h3 style="margin:0 0 8px">إضافة شاشة جديدة</h3>
+      <div class="row">
+        <div>
+          <label>Screen ID</label>
+          <input id="sid" placeholder="Energy001"/>
+        </div>
+        <div>
+          <label>Name</label>
+          <input id="sname" placeholder="Main LED"/>
+        </div>
+      </div>
+      <div style="margin-top:10px">
+        <label>Location (اختياري)</label>
+        <input id="sloc" placeholder="Amman"/>
+      </div>
+      <div class="actions">
+        <button class="btn" id="cancelAdd">إلغاء</button>
+        <button class="btn btn-primary" id="confirmAdd">إضافة</button>
+      </div>
+      <div id="msg" style="margin-top:8px;color:#93c5fd"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const API="/api";
+const $ = s => document.querySelector(s);
+const token = localStorage.getItem("adminToken");
+if(!token){ location.href="login.html"; }
+
+$("#logout").onclick = ()=>{ localStorage.removeItem("adminToken"); location.href="login.html"; };
+
+function toast(msg, bad=false){
+  const t=$("#toast");
+  t.textContent=msg||"";
+  t.classList.toggle("bad", !!bad);
+  t.classList.add("show");
+  clearTimeout(t.__timer);
+  t.__timer=setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+async function api(path, opts={}){
+  opts.headers = Object.assign({'Authorization':`Bearer ${token}`}, opts.headers||{});
+  return fetch(path, opts);
+}
+
+let draggingId = null;
+let lastDragEndedAt = 0;
+
+async function loadScreens(){
+  const r = await fetch(`${API}/screens`, { cache:"no-store" });
+  const list = r.ok ? await r.json() : [];
+  const grid = $("#screens");
+  grid.innerHTML = "";
+
+  for(const s of list){
+    const card = document.createElement("div");
+    card.className = "card";
+    card.draggable = true;
+    card.dataset.id = s.id;
+    card.innerHTML = `
+      <div class="id">${s.id}</div>
+      <div class="meta">${s.name || ""}${s.location ? " • " + s.location : ""}</div>
+    `;
+
+    // تنقل لصفحة الشاشة (تجاهل لو كان سحب)
+    card.addEventListener("click", ()=>{
+      if (Date.now() - lastDragEndedAt < 250) return; // تجاهل click مباشرة بعد السحب
+      location.href = `screens.html?screen=${encodeURIComponent(s.id)}`;
+    });
+
+    // سحب
+    card.addEventListener("dragstart", ev=>{
+      draggingId = s.id;
+      card.classList.add("drag");
+      try{
+        ev.dataTransfer.effectAllowed = "move";
+        ev.dataTransfer.setData("text/id", s.id);
+        ev.dataTransfer.setData("text/plain", s.id); // توافق
+      }catch{}
+    });
+    card.addEventListener("dragend", ()=>{
+      card.classList.remove("drag");
+      lastDragEndedAt = Date.now();
+      setTimeout(()=>{ draggingId = null; }, 0);
+    });
+
+    grid.appendChild(card);
+  }
+
+  // كرت الإضافة
+  const add = document.createElement("div");
+  add.className = "card add";
+  add.innerHTML = `<div class="plus">+</div><div class="meta">إضافة شاشة</div>`;
+  add.onclick = ()=> openAddModal();
+  grid.appendChild(add);
+
+  // كرت سلة المهملات
+  const trash = document.createElement("div");
+  trash.className = "card trash";
+  trash.innerHTML = `
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <polyline points="3 6 5 6 21 6"></polyline>
+      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+      <path d="M10 11v6"></path><path d="M14 11v6"></path>
+      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+    </svg>
+    <div class="meta">اسحب شاشة هنا للحذف</div>
+  `;
+  trash.addEventListener("dragenter", e=>{ e.preventDefault(); trash.classList.add("dragover"); });
+  trash.addEventListener("dragover",  e=>{ e.preventDefault(); trash.classList.add("dragover"); try{ e.dataTransfer.dropEffect="move"; }catch{} });
+  trash.addEventListener("dragleave", ()=> trash.classList.remove("dragover"));
+  trash.addEventListener("drop", async e=>{
+  e.preventDefault(); trash.classList.remove("dragover");
+
+  let id = (e.dataTransfer && (e.dataTransfer.getData("text/id") || e.dataTransfer.getData("text/plain"))) || draggingId;
+  id = (id || "").trim(); // ← تنضيف احتياطي
+  if(!id){ toast("لم أستطع التعرف على بطاقة الشاشة.", true); return; }
+
+  if(!confirm(`حذف الشاشة ${id}؟ سيحذف الموديولات واللوج التابعة.`)) return;
+
+  const del = await api(`${API}/admin/screens/${encodeURIComponent(id)}`, { method:"DELETE" });
+  if(del.status === 401 || del.status === 403){
+    localStorage.removeItem("adminToken");
+    toast("انتهت الجلسة. سجّل الدخول مجددًا.", true);
+    setTimeout(()=> location.href="login.html", 800);
+    return;
+  }
+  if(!del.ok){
+    toast(`فشل الحذف (HTTP ${del.status})`, true);
+    return;
+  }
+  toast("تم الحذف ✅");
+  await loadScreens();
+});
+
+  grid.appendChild(trash);
+}
+
+// ======= مودال الإضافة =======
+function openAddModal(){ $("#addModal").classList.add("show"); $("#sid").focus(); }
+function closeAddModal(){ $("#addModal").classList.remove("show"); $("#msg").textContent=""; }
+
+$("#cancelAdd").onclick = closeAddModal;
+
+$("#confirmAdd").onclick = async ()=>{
+  const sid = $("#sid").value.trim();
+  const sname = $("#sname").value.trim();
+  const sloc = $("#sloc").value.trim();
+
+  if(!sid || !sname){ $("#msg").textContent = "الرجاء إدخال ID و Name"; return; }
+  $("#msg").textContent = "جارٍ الإضافة…";
+
+  // 1) إضافة الشاشة (السيرفر يزرع 12×8)
+  const r = await api(`${API}/admin/screens`,{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ id:sid, name:sname, location: sloc || null })
+  });
+
+  if(!r.ok){
+    $("#msg").textContent = "فشل الإضافة (قد يكون الـ ID مكررًا).";
+    return;
+  }
+
+  // 2) تأكيد 12×8 (Idempotent)
+  await api(`${API}/admin/screens/${encodeURIComponent(sid)}/ensure-modules`,{
+    method:"POST",
+    headers:{ "Content-Type":"application/json" },
+    body: JSON.stringify({ rows:12, cols:8 })
+  });
+
+  closeAddModal();
+  await loadScreens();
+  location.href = `screens.html?screen=${encodeURIComponent(sid)}`;
+};
+
+// بدء
+loadScreens();
+</script>
+</body>
+</html>

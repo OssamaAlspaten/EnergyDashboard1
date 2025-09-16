@@ -1,0 +1,97 @@
+{
+  "Files": [
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\Logo.png",
+      "PackagePath": "staticwebassets\\Logo.png"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\admin\\Logo.png",
+      "PackagePath": "staticwebassets\\admin\\Logo.png"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\admin\\index.html",
+      "PackagePath": "staticwebassets\\admin\\index.html"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\admin\\led.png",
+      "PackagePath": "staticwebassets\\admin\\led.png"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\admin\\login.html",
+      "PackagePath": "staticwebassets\\admin\\login.html"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\admin\\module.html",
+      "PackagePath": "staticwebassets\\admin\\module.html"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\admin\\screens.html",
+      "PackagePath": "staticwebassets\\admin\\screens.html"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\index.css",
+      "PackagePath": "staticwebassets\\index.css"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\index.html",
+      "PackagePath": "staticwebassets\\index.html"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\js\\main.js",
+      "PackagePath": "staticwebassets\\js\\main.js"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\js\\module.js",
+      "PackagePath": "staticwebassets\\js\\module.js"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\js\\screen.js",
+      "PackagePath": "staticwebassets\\js\\screen.js"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\led.png",
+      "PackagePath": "staticwebassets\\led.png"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\module.css",
+      "PackagePath": "staticwebassets\\module.css"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\module.html",
+      "PackagePath": "staticwebassets\\module.html"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\package-lock.json",
+      "PackagePath": "staticwebassets\\package-lock.json"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\screen.css",
+      "PackagePath": "staticwebassets\\screen.css"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\screen.html",
+      "PackagePath": "staticwebassets\\screen.html"
+    },
+    {
+      "Id": "D:\\xampp\\htdocs\\Energy Dashboard1\\Backend\\EnergyDashboardBackend\\wwwroot\\screens_data.json",
+      "PackagePath": "staticwebassets\\screens_data.json"
+    },
+    {
+      "Id": "obj\\Debug\\net7.0\\staticwebassets\\msbuild.EnergyDashboardBackend.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net7.0\\staticwebassets\\msbuild.build.EnergyDashboardBackend.props",
+      "PackagePath": "build\\EnergyDashboardBackend.props"
+    },
+    {
+      "Id": "obj\\Debug\\net7.0\\staticwebassets\\msbuild.buildMultiTargeting.EnergyDashboardBackend.props",
+      "PackagePath": "buildMultiTargeting\\EnergyDashboardBackend.props"
+    },
+    {
+      "Id": "obj\\Debug\\net7.0\\staticwebassets\\msbuild.buildTransitive.EnergyDashboardBackend.props",
+      "PackagePath": "buildTransitive\\EnergyDashboardBackend.props"
+    }
+  ],
+  "ElementsToRemove": []
+}

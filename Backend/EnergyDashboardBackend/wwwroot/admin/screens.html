@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"/>
+  <meta http-equiv="Pragma" content="no-cache"/>
+  <meta http-equiv="Expires" content="0"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>Admin — Screen Modules</title>
+  <link rel="stylesheet" href="../screen.css" />
+  <style>
+    .screen-controls{display:flex; align-items:center; gap:10px}
+    .screen-select{
+      background:#0f0f0f; color:#eaeaea; border:1px solid #333; border-radius:10px;
+      padding:8px 10px; min-width:220px;
+    }
+    .screen-select:focus{outline:2px solid #3a3a3a}
+  </style>
+</head>
+<body>
+  <header class="bar">
+    <h1 id="screen-title" class="title">Modules</h1>
+
+    <div class="screen-controls">
+      <label for="screen" style="color:#cfcfcf">اختر الشاشة</label>
+      <select id="screen" class="screen-select"></select>
+    </div>
+
+    <a href="index.html" class="btn back">↩ رجوع</a>
+  </header>
+
+  <section class="container">
+    <div id="racks" class="racks-grid"></div>
+  </section>
+
+<script>
+const API = "/api";
+const $   = s => document.querySelector(s);
+const qp  = n => new URLSearchParams(location.search).get(n);
+
+// ===== auth / local-mode =====
+const token = localStorage.getItem("adminToken");
+if(!token){ location.href = "login.html"; }
+const LOCAL_MODE = token.startsWith("local-");
+
+// unified fetch that is aware of Local Mode
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (!LOCAL_MODE) headers["Authorization"] = `Bearer ${token}`;
+  return fetch(path, Object.assign({}, opts, { headers }));
+}
+async function getJson(path, opts = {}) {
+  const r = await api(path, opts);
+  if ((r.status === 401 || r.status === 403) && !LOCAL_MODE) {
+    localStorage.removeItem("adminToken");
+    location.href = "login.html";
+    return [];
+  }
+  return r.ok ? r.json() : [];
+}
+
+// ===== ui helpers =====
+function statusClass(s){
+  s = (s||"").toString().toLowerCase();
+  if (["ok","normal","good","active","working","green"].some(x=>s.includes(x))) return "status-normal";
+  if (["fault","faulty","down","error","red","broken"].some(x=>s.includes(x))) return "status-faulty";
+  if (["risk","risky","warn","warning","orange"].some(x=>s.includes(x))) return "status-risky";
+  return "status-unknown";
+}
+
+// ===== screens list =====
+async function loadScreensList(){
+  // Try admin endpoint first (if not local), otherwise use public one
+  let list = [];
+  if (!LOCAL_MODE) {
+    list = await getJson(`${API}/admin/screens`, { cache:"no-store" });
+  }
+  if (!Array.isArray(list) || list.length === 0) {
+    list = await getJson(`${API}/screens`, { cache:"no-store" });
+  }
+
+  const sel = $("#screen");
+  sel.innerHTML = "";
+  for(const s of list){
+    const id = s.id || s.Id || s.screenId || s.ScreenId;
+    const name = s.name || s.Name || s.title || s.Title || "";
+    if (!id) continue;
+    const o = document.createElement("option");
+    o.value = id; o.textContent = `${id} — ${name}`;
+    sel.appendChild(o);
+  }
+
+  const pre = qp("screen");
+  if (pre && [...sel.options].some(o=>o.value===pre)) sel.value = pre;
+  else if (sel.options.length) sel.selectedIndex = 0;
+
+  if (sel.value){
+    $("#screen-title").textContent = `Modules — ${sel.value}`;
+    await buildRacksFor(sel.value);
+  }
+
+  sel.addEventListener("change", e=>{
+    const id = e.target.value;
+    $("#screen-title").textContent = `Modules — ${id}`;
+    buildRacksFor(id);
+  });
+}
+
+// ===== build racks with required R mapping =====
+// visual order top->bottom: [9,10,11,12,8,7,6,5,1,2,3,4]
+// but we LABEL them R1..R12 in this visual order
+const DISPLAY_R_ORDER = [9,10,11,12,8,7,6,5,1,2,3,4];
+// slots order per rack (same as user)
+const COL_ORDER = [1,2,3,4,5,6,7,8];
+
+async function buildRacksFor(screenId){
+  const racksEl = $("#racks");
+  racksEl.innerHTML = "";
+
+  // fetch modules — admin first (when not local), fallback to public
+  let modules = [];
+  if (!LOCAL_MODE) {
+    modules = await getJson(`${API}/admin/modules/${encodeURIComponent(screenId)}`, { cache:"no-store" });
+  }
+  if (!Array.isArray(modules) || modules.length === 0) {
+    // public endpoints used by user pages
+    modules = await getJson(`${API}/modules/${encodeURIComponent(screenId)}`, { cache:"no-store" });
+    if (!Array.isArray(modules) || modules.length === 0) {
+      modules = await getJson(`${API}/screens/${encodeURIComponent(screenId)}/modules`, { cache:"no-store" });
+    }
+  }
+
+  // grid[Row][Col] = { id, status }
+  const grid = {};
+  for(let r=1;r<=12;r++){ grid[r] = {}; }
+
+  for(const m of modules){
+    const id = m.id || m.Id || m.moduleId || m.ModuleId || "";
+    if (!id) continue;
+    const parts = String(id).split("-");
+    const rr = parseInt((parts[0]||"").replace(/\D/g,""),10);
+    const cc = parseInt((parts[1]||"").replace(/\D/g,""),10);
+    if (Number.isFinite(rr) && Number.isFinite(cc) && rr>=1 && rr<=12 && cc>=1 && cc<=8){
+      grid[rr][cc] = { id, status: m.status || m.Status || "Unknown" };
+    }
+  }
+
+  // build racks in the desired visual order, label them R1..R12
+  for(let i=0; i<DISPLAY_R_ORDER.length; i++){
+    const sourceRow = DISPLAY_R_ORDER[i];
+    const labelRow  = i+1;
+
+    const rack = document.createElement("div");
+    rack.className = "rack";
+    rack.innerHTML = `
+  
+      <div class="rack-body"><div class="grid"></div></div>
+    `;
+    const gridEl = rack.querySelector(".grid");
+
+    for(const c of COL_ORDER){
+      const slot = document.createElement("div");
+      slot.className = "slot";
+      const data = (grid[sourceRow]||{})[c];
+
+      if (data){
+        slot.classList.add("has-module");
+        slot.innerHTML = `
+          <span class="status-dot ${statusClass(data.status)}"></span>
+          ${data.id}
+        `;
+        slot.addEventListener("click", ()=>{
+          location.href = `module.html?screen=${encodeURIComponent(screenId)}&module=${encodeURIComponent(data.id)}`;
+        });
+      }else{
+        slot.innerHTML = `<span class="status-dot status-unknown"></span>&nbsp;`;
+      }
+
+      gridEl.appendChild(slot);
+    }
+
+    racksEl.appendChild(rack);
+  }
+}
+
+// start
+loadScreensList();
+</script>
+</body>
+</html>

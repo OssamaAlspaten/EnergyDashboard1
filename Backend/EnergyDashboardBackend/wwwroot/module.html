@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title> Module Log </title>
+  <link rel="stylesheet" href="module.css" />
+</head>
+<body>
+  <header class="bar">
+    
+    <h1 id="module-title">الموديول:</h1>
+    <button id="scroll-to-form" class="btn btn-primary">+ إضافة سجل</button>
+    <a href="screen.html" id="back-link" class="btn">↩ رجوع</a>
+  </header>
+
+  <!-- نموذج إضافة سجل -->
+  <section class="panel">
+    <form id="log-form" class="controls">
+      <label for="note">الملاحظة:</label>
+      <select id="note" class="select" required></select>
+
+      <label for="tech">الفنّي:</label>
+      <select id="tech" class="select" required></select>
+
+      <label for="action">الحل:</label>
+      <input id="action" class="input" type="text" placeholder="ما الذي تم عمله؟" required />
+
+      <button type="submit" class="btn btn-primary">حفظ</button>
+    </form>
+  </section>
+
+  <!-- جدول السجلات -->
+  <section class="panel">
+    <table id="logs" class="logs">
+      <thead>
+        <tr>
+          <th>التاريخ</th>
+          <th>الملاحظة</th>
+          <th>الفنّي</th>
+          <th>الحل</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <script src="js/module.js" defer></script>
+</body>
+</html>

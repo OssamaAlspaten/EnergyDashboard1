@@ -1,0 +1,63 @@
+:root{
+  --bg:#121212; --panel:#141414; --text:#fff; --border:#222; --muted:#c7c7c7;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--bg); color:var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "Cairo",
+               "Noto Sans Arabic", Tahoma, Arial, sans-serif;
+}
+
+/* Header */
+.bar{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; background:#1e1e1e; padding:10px 16px; border-bottom:1px solid #222;
+}
+.bar h1{ margin:0; font-size:16px }
+.btn{
+  background:#2b2b2b; border:1px solid #3a3a3a; color:#fff;
+  padding:8px 12px; border-radius:10px; cursor:pointer; text-decoration:none; font-weight:700;
+}
+.btn:hover{ background:#333 }
+.btn-primary{ background:#16a34a; border-color:#168a43 }
+.btn-primary:hover{ background:#1aa151 }
+
+/* Panels */
+.panel{ background:var(--panel); border:1px solid var(--border); border-radius:16px; padding:16px; margin:16px; }
+
+/* Form */
+.controls{
+  display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin:12px 0;
+}
+.controls label{ opacity:.9; font-size:14px }
+
+.input, .select{
+  background:#1c1c1c; color:#fff; border:1px solid #333;
+  padding:8px 12px; border-radius:10px; min-width:220px; outline:none;
+}
+.select{
+  appearance:none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #aaa 50%),
+    linear-gradient(135deg, #aaa 50%, transparent 50%);
+  background-position:
+    calc(100% - 18px) calc(50% - 3px),
+    calc(100% - 12px) calc(50% - 3px);
+  background-size:6px 6px, 6px 6px;
+  background-repeat:no-repeat;
+}
+
+/* Table */
+table.logs{ width:100%; border-collapse:collapse; font-size:14px; overflow:hidden; border-radius:12px; }
+table.logs thead th{
+  background:#1e1e1e; color:#eaeaea; text-align:right; padding:12px 10px; font-weight:800; border-bottom:1px solid #292929;
+}
+table.logs tbody td{ padding:12px 10px; border-bottom:1px solid #262626; color:#e7e7e7 }
+table.logs tbody tr:nth-child(even){ background:#121212 }
+table.logs tbody tr:hover{ background:#1b1b1b }
+
+/* Errors */
+.error{ color:#ff6b6b; border:1px solid #7a2e2e; background:#1c1111; padding:10px; border-radius:10px; }
+
